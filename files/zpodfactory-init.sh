@@ -25,7 +25,9 @@ ZPODFACTORY_OVFENV_FILE="/tmp/ovfenv.xml"
 # Path to the configuration file
 ZPODFACTORY_CONFIG_FILE="/etc/zpodfactory.config"
 # Canonical, fetchable application-provisioning script — see docs/plan_auto-update.md §5.2.
-readonly ZPODFACTORY_STACK_URL="https://raw.githubusercontent.com/zPodFactory/zpodcore/main/appliance/bootstrap/zpodfactory-stack.sh"
+# Fetched from the OVF git_branch, falling back to main when that branch has no copy.
+readonly ZPODFACTORY_STACK_BASE_URL="https://raw.githubusercontent.com/zPodFactory/zpodcore"
+readonly ZPODFACTORY_STACK_PATH="appliance/bootstrap/zpodfactory-stack.sh"
 
 log() {
     local message="$1"                           # The message to log
@@ -288,6 +290,13 @@ appliance_check_internet_access() {
     exit 1 # Failure
 }
 
+# Downloads zpodfactory-stack.sh from zpodcore branch $1 to $2.
+appliance_download_stack_script() {
+    curl --fail --silent --show-error --location --max-time 15 \
+        --retry 3 --retry-delay 2 \
+        -o "$2" "$ZPODFACTORY_STACK_BASE_URL/$1/$ZPODFACTORY_STACK_PATH" 2>>"$ZPODFACTORY_CONFIG_FILE"
+}
+
 # Fetches the current zpodfactory-stack.sh from zpodcore and installs it
 # over /sbin/zpodfactory-stack.sh only if it differs from what's already
 # there. Never touches this file (zpodfactory-init.sh) — only ever the
@@ -295,15 +304,21 @@ appliance_check_internet_access() {
 # failure leaves /sbin/zpodfactory-stack.sh exactly as it already was
 # (OVA-embedded fallback, or a previously fetched copy).
 appliance_fetch_stack_script() {
-    log "Fetching latest zpodfactory-stack.sh from GitHub zPodFactory/zpodcore ..."
+    local branch="${OVF_GIT_BRANCH:-main}"
+    log "Fetching latest zpodfactory-stack.sh from GitHub zPodFactory/zpodcore (branch: $branch) ..."
 
     local candidate="/tmp/zpodfactory-stack.sh.new"
     local current="/sbin/zpodfactory-stack.sh"
     local version_file="/etc/zpodfactory-stack.version"
 
-    if ! curl --fail --silent --show-error --location --max-time 15 \
-        --retry 3 --retry-delay 2 \
-        -o "$candidate" "$ZPODFACTORY_STACK_URL" 2>>"$ZPODFACTORY_CONFIG_FILE"; then
+    local fetched=false
+    appliance_download_stack_script "$branch" "$candidate" && fetched=true
+    if [[ "$fetched" == false && "$branch" != "main" ]]; then
+        log "No zpodfactory-stack.sh on branch $branch, using main."
+        branch=main
+        appliance_download_stack_script "$branch" "$candidate" && fetched=true
+    fi
+    if [[ "$fetched" == false ]]; then
         log "Fallback to local zpodfactory-stack.sh."
         rm -f "$candidate"
         return 0
@@ -324,7 +339,7 @@ appliance_fetch_stack_script() {
     if [[ "$current_sha" == "$candidate_sha" ]]; then
         log "Local zpodfactory-stack.sh is up to date (${current_sha:0:12})."
         rm -f "$candidate"
-        echo "sha256=$current_sha installed_at=$(date -Iseconds) source=unchanged" >"$version_file"
+        echo "sha256=$current_sha installed_at=$(date -Iseconds) source=unchanged branch=$branch" >"$version_file"
         return 0
     fi
 
@@ -351,7 +366,7 @@ appliance_fetch_stack_script() {
     fi
 
     rm -f "$candidate"
-    echo "sha256=$candidate_sha installed_at=$(date -Iseconds) source=fetched" >"$version_file"
+    echo "sha256=$candidate_sha installed_at=$(date -Iseconds) source=fetched branch=$branch" >"$version_file"
     log "Installed latest zpodfactory-stack.sh (${candidate_sha:0:12})."
 }
 

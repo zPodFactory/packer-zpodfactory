@@ -14,6 +14,29 @@ history there. The commit history has the reasoning.
 ## [Unreleased]
 
 ### Changed
+- Built on **Debian 13.8** (trixie), from 13.7, to pick up the latest point-release fixes.
+- **Newer tools replace dated ones**, as on the zBox: `lnav` (already installed) covers `ccze`
+  and `colortail`, `delta` replaces `colordiff` and is the git pager for every user, `xh`
+  replaces `httpie` (`http` is an alias for it), `netcat-openbsd` replaces `netcat-traditional`,
+  and `tree` is now `eza --tree`. `diff` is GNU diff with `--color=auto`.
+- **Shells start faster.** `.zshrc` no longer runs a second, uncached `compinit` on every shell
+  (its cache check used macOS `stat` syntax).
+- zoxide and atuin come from Debian packages instead of curl installers, catppuccin/tmux is
+  2.3.2 (was 2.1.3), and the unused tmux plugin manager (tpm) is gone.
+- **Charm apt repository is preconfigured**, as on the zBox: `apt install glow` (or `gum`,
+  `vhs`, `freeze`, `mods`, ...) works out of the box; nothing from it is installed by default.
+- `speedometer`, `bridge-utils` and `mise` are no longer installed (nothing on the appliance
+  uses them). The mise apt repository stays configured, so `apt install mise` still works.
+- New shell aliases: `ssh-forget <host>` (drop a host's saved SSH keys) and `ports`
+  (`ss -tulpn`).
+- First boot fetches `zpodfactory-stack.sh` from the zpodcore branch set in the OVF
+  `guestinfo.git_branch` (was always `main`), falling back to `main` when that branch has none,
+  so a branch deployment runs that branch's stack script. `/etc/zpodfactory-stack.version` now
+  records the branch it came from.
+- The bundled `zpodfactory-stack.sh` matches `zpodcore` 0.99.0, so an offline first boot behaves
+  like an online one: zpodweb is cloned from the OVF `guestinfo.git_branch` (falling back to
+  `main` when zpodweb has no such branch), host status reporting for zpodweb is set up, and
+  zpod-vcf-deployer no longer logs a missing Docker Compose file.
 - The bundled `zpodfactory-stack.sh` enables `zcore-13.7` (was 13.5), matching `zpodcore`, so
   an offline first boot deploys the same zcore as an online one.
 - **NTP is served by chrony instead of openntpd**, like the other zPodFactory appliances. It
