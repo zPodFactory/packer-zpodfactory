@@ -7,14 +7,6 @@ DISABLE_COMPFIX="true"
 
 DISABLE_AUTO_UPDATE="true"
 
-# Cache completions aggressively
-autoload -Uz compinit
-if [ "$(date +'%j')" != "$(stat -f '%Sm' -t '%j' ~/.zcompdump 2>/dev/null)" ]; then
-    compinit
-else
-    compinit -C
-fi
-
 # Path to your Oh My Zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
 export XDG_CACHE_HOME=$HOME/.cache
@@ -24,8 +16,6 @@ export XDG_CACHE_HOME=$HOME/.cache
 ZSH_THEME="af-magic"
 
 plugins=(
-  httpie
-  mise
   rsync
   zoxide
   zsh-autosuggestions
@@ -39,7 +29,12 @@ source $ZSH/oh-my-zsh.sh
 alias c="batcat"
 alias ip="ip -c"
 alias duf="duf -only local"
-alias diff="colordiff"
+alias diff="diff --color=auto"
+alias http="xh"
+alias https="xhs"
+alias ssh-forget="ssh-keygen -R"
+alias ports="ss -tulpn"
+alias tree="eza --tree"
 
 # Some fancy stuff
 eval "$(atuin init zsh --disable-up-arrow)"
@@ -48,6 +43,7 @@ eval "$(atuin init zsh --disable-up-arrow)"
 if [[ -n $SSH_CONNECTION ]]; then
   alias ll="eza -ll --group-directories-first --icons \$eza_params"
   alias la="eza -la --group-directories-first --icons \$eza_params"
+  alias tree="eza --tree --icons"
   # Load fancy prompt if on SSH/nerd-fonts for symbols
   eval "$(oh-my-posh --init --shell zsh --config $HOME/.poshthemes/zbox.omp.json)"
 fi
